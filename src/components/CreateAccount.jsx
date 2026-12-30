@@ -1,7 +1,9 @@
-import { useState } from 'react'
-import axios from 'axios'
 
-function CreateAccount() {
+import { useState } from 'react'
+import api from '../api/axiosConfig'
+
+
+function CreateAccount({ onAccountCreated }) {
 
   const [formData, setFormData] = useState({
     accountNumber: '',
@@ -10,6 +12,7 @@ function CreateAccount() {
   })
 
   const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const handleChange = (e) => {
     setFormData({
@@ -20,17 +23,18 @@ function CreateAccount() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setLoading(true)
+    setMessage('')
 
     try {
-      const response = await axios.post(
-        'http://localhost:8080/api/accounts/createAccount',
-        {
-          ...formData,
-          balance: Number(formData.balance)
-        }
-      )
+     const response = await api.post('/api/accounts/createAccount',
+       {
+      ...formData,
+      balance: formData.balance
+})
 
       setMessage('Account created successfully!')
+
       console.log(response.data)
 
       setFormData({
@@ -39,11 +43,20 @@ function CreateAccount() {
         balance: ''
       })
 
+      if (onAccountCreated) {
+        await onAccountCreated()
+      }
+
     } catch (error) {
+      console.error('Account creation error:', error)
+
       setMessage(
-        error.response?.data?.message || 'Account creation failed!'
+        error.response?.data?.message ||
+        'Account creation failed! Please try again.'
       )
-      console.error(error)
+
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -82,7 +95,9 @@ function CreateAccount() {
           required
         />
 
-        <button type="submit">Create Account</button>
+        <button type="submit" disabled={loading}>
+          {loading ? 'Creating Account...' : 'Create Account'}
+        </button>
 
       </form>
 
